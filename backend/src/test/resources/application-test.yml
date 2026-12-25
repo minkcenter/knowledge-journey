@@ -21,3 +21,10 @@ app:
   storage:
     local-root: ./target/test-catalog-files
     max-file-size-bytes: 5242880
+  security:
+    jwt:
+      # Test-only signing secret (>= 32 bytes); never use in real deployments
+      secret: test-only-jwt-signing-key-must-be-at-least-32-bytes-long-012345
+      issuer: knowledge-journey-test
+      access-token-ttl-seconds: 900
+      refresh-token-ttl-seconds: 604800

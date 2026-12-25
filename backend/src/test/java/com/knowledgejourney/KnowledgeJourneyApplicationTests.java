@@ -29,8 +29,9 @@ class KnowledgeJourneyApplicationTests {
     }
 
     @Test
-    void unmappedEndpointsAreDeniedByDefault() throws Exception {
+    void unmappedEndpointsRequireAuthenticationByDefault() throws Exception {
         mockMvc.perform(get("/api/admin/settings"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -38,6 +39,7 @@ class CatalogApiIntegrationTest {
     private MockMvc mockMvc;
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void domainTopicGenreLifecycleAndValidationRules() throws Exception {
         long domainId = createDomain("Software Architecture", "Modular system design");
         long otherDomainId = createDomain("Economics", "Markets and cash flow");
@@ -117,6 +119,7 @@ class CatalogApiIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void resourceBookChaptersSearchAndKindTransition() throws Exception {
         long domainId = createDomain("Databases", "Storage and querying");
         long topicId = createTopic(domainId, null, "SQL Modeling");
@@ -224,6 +227,7 @@ class CatalogApiIntegrationTest {
     }
 
     @Test
+    @WithMockUser(roles = "ADMIN")
     void resourceFileUploadCompatibilityDownloadAndDelete() throws Exception {
         long domainId = createDomain("Design", "Visual basics");
         MvcResult firstRes = mockMvc.perform(post("/api/resources")
