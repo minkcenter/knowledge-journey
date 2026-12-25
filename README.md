@@ -2,7 +2,7 @@
 
 Knowledge Journey is a multi-domain self-learning platform designed as a Modular Monolith backend (Spring Boot + MySQL) paired with a React + Vite frontend.
 
-This repository currently contains **Phase 1: Project Foundation** and **Phase 2: Catalog**. Other business modules (learning paths, identity/JWT, reading progress, bookmarks, notes, and recommendations) remain package placeholders for later phases.
+This repository currently contains **Phase 1: Project Foundation**, **Phase 2: Catalog**, and **Phase 3: Identity & Security**. Other business modules (learning paths, reading progress, bookmarks, notes, and recommendations) remain package placeholders for later phases.
 
 ## Project Structure
 
@@ -14,7 +14,7 @@ knowledge-journey/
 │       ├── main/java/com/knowledgejourney/
 │       │   ├── KnowledgeJourneyApplication.java
 │       │   ├── common/                  # Shared API envelope, CORS, security baseline, error handler, health endpoint
-│       │   ├── identity/                # Placeholder for authentication, JWT, users, roles
+│       │   ├── identity/                # Authentication, BCrypt passwords, JWT access/refresh flow, users, roles
 │       │   ├── catalog/                 # Domains, topics, genres, resources, books, chapters, files, local storage
 │       │   ├── learningpath/            # Placeholder for templates, user paths, modules, prerequisites
 │       │   ├── reading/                 # Placeholder for reading progress and bookmarks
@@ -23,7 +23,7 @@ knowledge-journey/
 │       ├── main/resources/
 │       │   ├── application.yml          # Shared defaults and environment variable bindings
 │       │   ├── application-dev.yml      # Local development overrides
-│       │   └── db/migration/            # Flyway SQL migrations (V1 schema, V2 sample seed data)
+│       │   └── db/migration/            # Flyway SQL migrations (V1 Catalog, V2 seed, V3 Identity)
 │       └── test/
 │           ├── java/com/knowledgejourney/KnowledgeJourneyApplicationTests.java
 │           └── resources/application-test.yml
@@ -66,6 +66,10 @@ Copy `.env.example` values into your shell or IDE run configuration. Do not comm
 | `STORAGE_MAX_FILE_SIZE_BYTES` | `52428800` | Maximum allowed size per uploaded file (bytes) |
 | `STORAGE_MAX_MULTIPART_SIZE` | `50MB` | Spring multipart max file size |
 | `STORAGE_MAX_REQUEST_SIZE` | `55MB` | Spring multipart max request size |
+| `JWT_SECRET` | *(required, no default)* | HS256 signing key (at least 32 bytes) |
+| `JWT_ISSUER` | `knowledge-journey` | Expected JWT `iss` claim |
+| `JWT_ACCESS_TTL_SECONDS` | `900` | Access token lifetime (seconds) |
+| `JWT_REFRESH_TTL_SECONDS` | `604800` | Refresh token lifetime (seconds) |
 | `VITE_API_BASE_URL` | `/api` | Frontend API base URL |
 
 ## Running Locally
@@ -122,7 +126,7 @@ npm run build
 
 ## Phase 2 Catalog API Endpoints
 
-> **Interim Security Note:** Catalog endpoints are temporarily open while Identity/JWT authentication is deferred to a later phase. Write operations (`POST`, `PUT`, `DELETE`) will be restricted to `ADMIN` once Identity & Security are implemented.
+Catalog `GET` endpoints are public; write operations (`POST`, `PUT`, `DELETE`) require `ROLE_ADMIN`.
 
 | Resource | Endpoints |
 | --- | --- |
@@ -135,11 +139,33 @@ npm run build
 
 `GET /api/resources` supports pagination, sorting, and filtering via `keyword`, `domainId`, `topicId`, `genreId`, `resourceKind`, `difficulty`, and `publishStatus`.
 
-All other unmapped endpoints are denied by default.
+## Phase 3 Identity & Security API Endpoints
+
+| Method | Path | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | Public | Register a new learner account (always assigned `ROLE_USER`) |
+| `POST` | `/api/auth/login` | Public | Authenticate with email/password and receive access + refresh tokens |
+| `POST` | `/api/auth/refresh` | Public | Rotate refresh token and issue a fresh token pair |
+| `POST` | `/api/auth/logout` | Public | Revoke a refresh token (idempotent) |
+| `GET` | `/api/users/me` | Authenticated | Fetch the caller's profile |
+| `PUT` | `/api/users/me` | Authenticated | Update the caller's display name |
+| `PUT` | `/api/users/me/password` | Authenticated | Change password and revoke all active refresh tokens |
+| `GET` | `/api/admin/users` | `ROLE_ADMIN` | Paginated list of user accounts (without password hashes) |
+
+### Security Notes
+
+- Passwords are hashed with BCrypt; refresh tokens are stored as SHA-256 hashes only.
+- `JWT_SECRET` must be supplied via environment variable (minimum 32 bytes for HS256). There is no hardcoded secret fallback.
+- No default admin credentials are seeded. To grant `ROLE_ADMIN` to an existing registered user in a local database:
+  ```sql
+  INSERT INTO user_roles (user_id, role_id)
+  SELECT u.id, r.id FROM users u JOIN roles r ON r.name = 'ROLE_ADMIN'
+  WHERE u.email = 'your_admin_email@example.com';
+  ```
+- Unmapped endpoints are denied by default and return JSON `401`/`403` responses.
 
 ## Next Steps
 
-1. Implement Identity & Security (registration, BCrypt hashing, JWT access/refresh flow, role enforcement, ownership checks).
-2. Implement Learning Path templates, cloning, customization, prerequisites, and progress tracking.
-3. Implement Reading Progress, Bookmarks, and Notes.
-4. Add recommendations, Docker Compose deployment configuration, and expanded automated test coverage.
+1. Implement Learning Path templates, cloning, customization, prerequisites, and progress tracking.
+2. Implement Reading Progress, Bookmarks, and Notes.
+3. Add recommendations, Docker Compose deployment configuration, and expanded automated test coverage.
